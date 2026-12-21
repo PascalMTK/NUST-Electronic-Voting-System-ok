@@ -20,7 +20,7 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.text.TextAlignment;
 
-/** Student sign-in screen; routes into the voting flow via {@link ElectionChooserView#enterVoting}. */
+/** Student sign-in screen; on success opens the {@link StudentDashboardView}. */
 public class StudentLoginView {
 
     private static final double FIELD_WIDTH = 320;
@@ -68,7 +68,8 @@ public class StudentLoginView {
         VBox fields = new VBox(5,
                 sectionLabel("LOGIN DETAILS"),
                 fieldLabel("Student Number"), sizedField(studentNumberField, "e.g. 224012345"),
-                fieldLabel("Password"), sizedField(passwordField, "Your password"));
+                fieldLabel("Password"), sizedField(passwordField, "Your password"),
+                forgotPasswordLink());
         fields.setAlignment(Pos.CENTER);
         passwordField.setOnAction(e -> login());
 
@@ -81,8 +82,28 @@ public class StudentLoginView {
         loginButton.setOnAction(e -> login());
         buttons.getChildren().addAll(backButton, loginButton);
 
-        card.getChildren().addAll(badge, title, subtitle, divider(), fields, buttons, divider(), buildRegisterPrompt());
+        card.getChildren().addAll(badge, title, subtitle);
+        Label openNotice = openElectionsNotice();
+        if (openNotice != null) {
+            card.getChildren().add(openNotice);
+        }
+        card.getChildren().addAll(divider(), fields, buttons, divider(), buildRegisterPrompt());
         return card;
+    }
+
+    /** "2 elections are open for voting" pill, or null if none are open (or the DB is unreachable). */
+    private Label openElectionsNotice() {
+        int open;
+        try {
+            open = new Implementation.data.ElectionDAO().listActive().size();
+        } catch (SQLException e) {
+            return null;
+        }
+        if (open == 0) {
+            return null;
+        }
+        return Components.pill("🗳  " + open + (open == 1 ? " election is" : " elections are") + " open for voting",
+                Components.NAVY_DARK, Components.GOLD_PALE);
     }
 
     private VBox buildRegisterPrompt() {
@@ -98,6 +119,17 @@ public class StudentLoginView {
         box.setBackground(new javafx.scene.layout.Background(new javafx.scene.layout.BackgroundFill(
                 javafx.scene.paint.Color.web("#F1F3F7"), new javafx.scene.layout.CornerRadii(10), Insets.EMPTY)));
         return box;
+    }
+
+    private HBox forgotPasswordLink() {
+        Hyperlink forgot = new Hyperlink("Forgot password?");
+        forgot.setFont(javafx.scene.text.Font.font("Segoe UI", 12));
+        forgot.setOnAction(e -> Nav.show(new Implementation.views.auth.ForgotPasswordView(
+                Implementation.data.AccountType.STUDENT).getRoot()));
+        HBox row = new HBox(forgot);
+        row.setAlignment(Pos.CENTER_RIGHT);
+        row.setMaxWidth(FIELD_WIDTH);
+        return row;
     }
 
     private Region divider() {
@@ -151,6 +183,6 @@ public class StudentLoginView {
             return;
         }
 
-        ElectionChooserView.enterVoting(studentNumber);
+        Nav.show(new StudentDashboardView(studentNumber).getRoot());
     }
 }

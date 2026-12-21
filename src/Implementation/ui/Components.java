@@ -667,4 +667,203 @@ public final class Components {
         layer.getChildren().add(content);
         return layer;
     }
+
+    // ----- Password strength / pills / banners ---------------------------
+
+    /**
+     * A four-segment strength bar with a "Weak / Fair / Good / Strong" label
+     * that updates live as the user types into the given password field.
+     */
+    public static VBox passwordStrengthMeter(javafx.scene.control.TextInputControl field, double width) {
+        HBox segments = new HBox(5);
+        segments.setMaxWidth(width);
+        Region[] bars = new Region[4];
+        for (int i = 0; i < bars.length; i++) {
+            Region bar = new Region();
+            bar.setPrefHeight(6);
+            bar.setPrefWidth((width - 15) / 4);
+            HBox.setHgrow(bar, javafx.scene.layout.Priority.ALWAYS);
+            bars[i] = bar;
+            segments.getChildren().add(bar);
+        }
+
+        Label label = new Label();
+        label.setFont(Font.font(FONT_FAMILY, FontWeight.BOLD, 11));
+        Label hint = new Label("Use " + Implementation.data.PasswordUtil.MIN_LENGTH
+                + "+ characters with letters and numbers.");
+        hint.setFont(Font.font(FONT_FAMILY, 11));
+        hint.setTextFill(TEXT_MUTED);
+        HBox caption = new HBox(6, label, spacer(), hint);
+        caption.setMaxWidth(width);
+
+        Runnable refresh = () -> {
+            int score = Implementation.data.PasswordUtil.strength(field.getText());
+            Color[] colors = {CARD_BORDER, RED, GOLD, Color.web("#6FA37F"), GREEN};
+            String[] names = {"", "Weak", "Fair", "Good", "Strong"};
+            for (int i = 0; i < bars.length; i++) {
+                Color c = i < score ? colors[score] : CARD_BORDER;
+                bars[i].setBackground(new Background(new BackgroundFill(c, new CornerRadii(3), Insets.EMPTY)));
+            }
+            label.setText(names[score]);
+            label.setTextFill(colors[score]);
+        };
+        field.textProperty().addListener((obs, o, n) -> refresh.run());
+        refresh.run();
+
+        VBox box = new VBox(4, segments, caption);
+        box.setMaxWidth(width);
+        box.setAlignment(Pos.CENTER);
+        return box;
+    }
+
+    /** A small rounded status pill, e.g. "OPEN" or "VOTED". */
+    public static Label pill(String text, Color textColor, Color backgroundColor) {
+        Label label = new Label(text);
+        label.setFont(Font.font(FONT_FAMILY, FontWeight.BOLD, 11));
+        label.setTextFill(textColor);
+        label.setPadding(new Insets(3, 10, 3, 10));
+        label.setBackground(new Background(new BackgroundFill(backgroundColor, new CornerRadii(20), Insets.EMPTY)));
+        return label;
+    }
+
+    /** A pale-gold notice strip with a message and an optional action on the right. */
+    public static HBox banner(String glyph, String message, Node action) {
+        Label icon = new Label(glyph);
+        icon.setFont(Font.font(20));
+        Label text = new Label(message);
+        text.setFont(Font.font(FONT_FAMILY, 13));
+        text.setTextFill(TEXT_DARK);
+        text.setWrapText(true);
+        HBox.setHgrow(text, javafx.scene.layout.Priority.ALWAYS);
+        text.setMaxWidth(Double.MAX_VALUE);
+
+        HBox box = new HBox(12, icon, text);
+        if (action != null) {
+            box.getChildren().add(action);
+        }
+        box.setAlignment(Pos.CENTER_LEFT);
+        box.setPadding(new Insets(12, 18, 12, 18));
+        CornerRadii radii = new CornerRadii(10);
+        box.setBackground(new Background(new BackgroundFill(GOLD_PALE, radii, Insets.EMPTY)));
+        box.setBorder(new Border(new BorderStroke(GOLD, BorderStrokeStyle.SOLID, radii, BorderWidths.DEFAULT)));
+        return box;
+    }
+
+    /** A compact button for use inside banners and cards. */
+    public static Button smallButton(Button button) {
+        button.setFont(Font.font(FONT_FAMILY, FontWeight.BOLD, 12));
+        button.setPadding(new Insets(7, 16, 7, 16));
+        return button;
+    }
+
+    // ----- Responsive grid / dashboard cards ------------------------------
+
+    /**
+     * A GridPane that lays the given cards out in as many equal-width columns
+     * as fit (each at least {@code minCardWidth} wide), re-flowing whenever
+     * its width changes. Cards in a row stretch to the same height.
+     */
+    public static javafx.scene.layout.GridPane responsiveGrid(java.util.List<? extends Region> cards, double minCardWidth, double gap) {
+        return responsiveGrid(cards, minCardWidth, gap, cards.size());
+    }
+
+    /**
+     * Like {@link #responsiveGrid(java.util.List, double, double)} but never uses
+     * more than {@code maxColumns} columns, and keeps that column width even when
+     * there are fewer cards, so a lone card doesn't stretch across the page.
+     */
+    public static javafx.scene.layout.GridPane responsiveGrid(java.util.List<? extends Region> cards, double minCardWidth,
+                                                              double gap, int maxColumns) {
+        javafx.scene.layout.GridPane grid = new javafx.scene.layout.GridPane();
+        grid.setHgap(gap);
+        grid.setVgap(gap);
+        grid.setMaxWidth(Double.MAX_VALUE);
+        int[] lastColumns = {-1};
+        Runnable relayout = () -> {
+            double width = grid.getWidth() > 0 ? grid.getWidth() : minCardWidth * 3;
+            int columns = Math.max(1, Math.min(maxColumns, (int) ((width + gap) / (minCardWidth + gap))));
+            if (columns == lastColumns[0]) {
+                return;
+            }
+            lastColumns[0] = columns;
+            grid.getChildren().clear();
+            grid.getColumnConstraints().clear();
+            for (int c = 0; c < columns; c++) {
+                javafx.scene.layout.ColumnConstraints cc = new javafx.scene.layout.ColumnConstraints();
+                cc.setPercentWidth(100.0 / columns);
+                cc.setHgrow(javafx.scene.layout.Priority.ALWAYS);
+                cc.setFillWidth(true);
+                grid.getColumnConstraints().add(cc);
+            }
+            for (int i = 0; i < cards.size(); i++) {
+                Region card = cards.get(i);
+                card.setMaxWidth(Double.MAX_VALUE);
+                card.setMaxHeight(Double.MAX_VALUE);
+                grid.add(card, i % columns, i / columns);
+            }
+        };
+        grid.widthProperty().addListener((obs, o, n) -> relayout.run());
+        relayout.run();
+        return grid;
+    }
+
+    /** A dashboard statistic tile: big number, caption, coloured accent on the left. */
+    public static HBox statTile(String glyph, String value, String caption, Color accent) {
+        Label icon = new Label(glyph);
+        icon.setFont(Font.font(20));
+        StackPane iconBox = new StackPane(icon);
+        iconBox.setMinSize(46, 46);
+        iconBox.setMaxSize(46, 46);
+        iconBox.setBackground(new Background(new BackgroundFill(
+                accent.deriveColor(0, 1, 1, 0.15), new CornerRadii(12), Insets.EMPTY)));
+
+        Label number = new Label(value);
+        number.setFont(Font.font(FONT_FAMILY, FontWeight.BOLD, 26));
+        number.setTextFill(TEXT_DARK);
+        Label text = new Label(caption);
+        text.setFont(Font.font(FONT_FAMILY, 12));
+        text.setTextFill(TEXT_MUTED);
+        text.setWrapText(true);
+
+        HBox tile = new HBox(14, iconBox, new VBox(0, number, text));
+        tile.setAlignment(Pos.CENTER_LEFT);
+        tile.setPadding(new Insets(16, 20, 16, 20));
+        CornerRadii radii = new CornerRadii(14);
+        tile.setBackground(new Background(new BackgroundFill(Color.WHITE, radii, Insets.EMPTY)));
+        tile.setBorder(new Border(new BorderStroke(
+                CARD_BORDER, CARD_BORDER, CARD_BORDER, accent,
+                BorderStrokeStyle.SOLID, BorderStrokeStyle.SOLID, BorderStrokeStyle.SOLID, BorderStrokeStyle.SOLID,
+                radii, new BorderWidths(1, 1, 1, 5), Insets.EMPTY)));
+        tile.setEffect(new DropShadow(10, 0, 3, Color.rgb(20, 20, 60, 0.07)));
+        return tile;
+    }
+
+    /** A section heading for dashboards: bold title with a muted caption beneath. */
+    public static VBox sectionHeading(String title, String caption) {
+        Label t = new Label(title);
+        t.setFont(Font.font(FONT_FAMILY, FontWeight.BOLD, 19));
+        t.setTextFill(SLATE);
+        VBox box = new VBox(2, t);
+        if (caption != null) {
+            Label c = new Label(caption);
+            applyMuted(c);
+            c.setWrapText(true);
+            box.getChildren().add(c);
+        }
+        return box;
+    }
+
+    /** White dashboard panel with a coloured top accent bar. */
+    public static VBox accentCard(Color accent) {
+        VBox card = new VBox(10);
+        CornerRadii radii = new CornerRadii(14);
+        card.setBackground(new Background(new BackgroundFill(Color.WHITE, radii, Insets.EMPTY)));
+        card.setBorder(new Border(new BorderStroke(
+                accent, CARD_BORDER, CARD_BORDER, CARD_BORDER,
+                BorderStrokeStyle.SOLID, BorderStrokeStyle.SOLID, BorderStrokeStyle.SOLID, BorderStrokeStyle.SOLID,
+                radii, new BorderWidths(5, 1, 1, 1), Insets.EMPTY)));
+        card.setEffect(new DropShadow(12, 0, 4, Color.rgb(20, 20, 60, 0.08)));
+        card.setPadding(new Insets(20, 22, 20, 22));
+        return card;
+    }
 }

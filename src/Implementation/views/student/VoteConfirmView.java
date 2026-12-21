@@ -4,7 +4,6 @@ import Implementation.data.Candidate;
 import Implementation.data.VoteDAO;
 import Implementation.ui.Components;
 import Implementation.ui.Nav;
-import Implementation.views.HomeView;
 import java.sql.SQLException;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
@@ -95,12 +94,12 @@ public class VoteConfirmView {
         }
 
         if (!recorded) {
-            alert("You have already voted. Only one vote per student is allowed.");
-            Nav.show(new HomeView().getRoot());
+            alert("You have already voted in this election. Only one vote per student is allowed.");
+            Nav.show(new StudentDashboardView(studentNumber).getRoot());
             return;
         }
 
-        Nav.show(new VoteRecordedView().getRoot());
+        Nav.show(new VoteRecordedView(studentNumber).getRoot());
     }
 
     private void alert(String message) {

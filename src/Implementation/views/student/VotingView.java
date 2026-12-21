@@ -4,7 +4,6 @@ import Implementation.data.Candidate;
 import Implementation.data.CandidateDAO;
 import Implementation.ui.Components;
 import Implementation.ui.Nav;
-import Implementation.views.HomeView;
 import java.sql.SQLException;
 import java.util.HashMap;
 import java.util.List;
@@ -111,8 +110,8 @@ public class VotingView {
         HBox bar = new HBox(20);
         bar.setAlignment(Pos.CENTER);
 
-        var cancelButton = Components.neutralButton("CANCEL AND RETURN");
-        cancelButton.setOnAction(e -> Nav.show(new HomeView().getRoot()));
+        var cancelButton = Components.neutralButton("BACK TO DASHBOARD");
+        cancelButton.setOnAction(e -> Nav.show(new StudentDashboardView(studentNumber).getRoot()));
 
         voteButton.setDisable(true);
         voteButton.setOnAction(e -> castVote());

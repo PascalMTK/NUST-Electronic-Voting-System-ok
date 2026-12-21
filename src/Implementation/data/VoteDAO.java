@@ -45,4 +45,13 @@ public final class VoteDAO {
             }
         }
     }
+
+    /** Total votes ever cast across all elections, for the admin dashboard. */
+    public int countAll() throws SQLException {
+        try (Connection conn = DBConnection.getConnection();
+             PreparedStatement stmt = conn.prepareStatement("SELECT COUNT(*) FROM votes");
+             ResultSet rs = stmt.executeQuery()) {
+            return rs.next() ? rs.getInt(1) : 0;
+        }
+    }
 }

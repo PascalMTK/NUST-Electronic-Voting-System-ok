@@ -1,5 +1,6 @@
 -- NUST Electronic Voting System - MySQL/MariaDB schema
 -- Run this once against a fresh `voting_system` database (see README.md).
+-- Older databases are upgraded automatically at app startup (SchemaUpdater).
 
 CREATE DATABASE IF NOT EXISTS voting_system;
 USE voting_system;
@@ -15,7 +16,11 @@ CREATE TABLE students (
     student_number VARCHAR(20) PRIMARY KEY,
     first_name     VARCHAR(100) NOT NULL,
     last_name      VARCHAR(100) NOT NULL,
-    password_hash  CHAR(64) NOT NULL
+    password_hash  CHAR(64) NOT NULL,
+    -- Password recovery: a question chosen at sign-up and a salted hash of
+    -- the answer (see PasswordUtil.hashAnswer). NULL for older accounts.
+    security_question    VARCHAR(255) NULL,
+    security_answer_hash CHAR(64) NULL
 );
 
 -- One row per election / vote type an admin creates (e.g. "SRC Election").
@@ -41,6 +46,8 @@ CREATE TABLE candidates (
     photo_path     VARCHAR(500),
     status         VARCHAR(20) NOT NULL DEFAULT 'PENDING', -- PENDING | APPROVED | REJECTED
     election_id    INT NOT NULL,
+    security_question    VARCHAR(255) NULL,
+    security_answer_hash CHAR(64) NULL,
     FOREIGN KEY (election_id) REFERENCES elections(election_id)
 );
 

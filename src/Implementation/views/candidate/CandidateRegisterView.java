@@ -42,6 +42,8 @@ public class CandidateRegisterView {
     private final TextArea bioArea = new TextArea();
     private final PasswordField passwordField = new PasswordField();
     private final PasswordField confirmPasswordField = new PasswordField();
+    private final javafx.scene.control.ComboBox<String> questionCombo = new javafx.scene.control.ComboBox<>();
+    private final PasswordField answerField = new PasswordField();
     private final ComboBox<Election> electionCombo = new ComboBox<>();
     private File selectedPhoto;
 
@@ -127,8 +129,24 @@ public class CandidateRegisterView {
         VBox securitySection = new VBox(6,
                 sectionLabel("SECURITY"),
                 fieldLabel("Password"), sizedField(passwordField, "Choose a password"),
+                Components.passwordStrengthMeter(passwordField, FIELD_WIDTH),
                 fieldLabel("Confirm Password"), sizedField(confirmPasswordField, "Repeat your password"));
         securitySection.setAlignment(Pos.CENTER);
+
+        questionCombo.getItems().setAll(Implementation.data.PasswordUtil.SECURITY_QUESTIONS);
+        questionCombo.setPromptText("Choose a recovery question");
+        questionCombo.setPrefWidth(FIELD_WIDTH);
+        questionCombo.setMaxWidth(FIELD_WIDTH);
+        Components.styleInput(questionCombo);
+        Label recoveryHint = new Label("Used to reset your password if you forget it. Answers are not case-sensitive.");
+        Components.applyMuted(recoveryHint);
+        recoveryHint.setWrapText(true);
+        recoveryHint.setMaxWidth(FIELD_WIDTH);
+        VBox recoverySection = new VBox(6,
+                sectionLabel("PASSWORD RECOVERY"), recoveryHint,
+                fieldLabel("Recovery Question"), questionCombo,
+                fieldLabel("Answer"), sizedField(answerField, "Your answer"));
+        recoverySection.setAlignment(Pos.CENTER);
 
         HBox buttons = new HBox(14);
         buttons.setAlignment(Pos.CENTER);
@@ -140,7 +158,7 @@ public class CandidateRegisterView {
         buttons.getChildren().addAll(backButton, submitButton);
 
         card.getChildren().addAll(title, subtitle, divider(), photoSection, divider(),
-                identitySection, divider(), campaignSection, divider(), securitySection, buttons);
+                identitySection, divider(), campaignSection, divider(), securitySection, divider(), recoverySection, buttons);
         return card;
     }
 
@@ -240,6 +258,16 @@ public class CandidateRegisterView {
             return;
         }
 
+        String passwordProblem = Implementation.data.PasswordUtil.validate(password);
+        if (passwordProblem != null) {
+            Dialogs.info(passwordProblem);
+            return;
+        }
+        if (questionCombo.getValue() == null || answerField.getText().trim().length() < 2) {
+            Dialogs.info("Please choose a recovery question and type an answer (at least 2 characters).");
+            return;
+        }
+
         CandidateDAO candidateDAO = new CandidateDAO();
         try {
             if (candidateDAO.exists(studentNumber)) {
@@ -247,7 +275,8 @@ public class CandidateRegisterView {
                 return;
             }
             String photoPath = selectedPhoto != null ? PhotoStorage.saveCandidatePhoto(selectedPhoto) : null;
-            candidateDAO.register(studentNumber, password, fullName, position, course, year, slogan, bio, photoPath, election.getId());
+            candidateDAO.register(studentNumber, password, fullName, position, course, year, slogan, bio, photoPath,
+                    election.getId(), questionCombo.getValue(), answerField.getText());
         } catch (SQLException | java.io.IOException e) {
             Dialogs.info("Could not submit your application: " + e.getMessage());
             return;

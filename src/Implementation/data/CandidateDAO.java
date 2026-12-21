@@ -25,10 +25,11 @@ public final class CandidateDAO {
     /** Self-service candidate registration for a specific election. New candidates start out PENDING admin approval. */
     public void register(String studentNumber, String password, String name, String position,
                           String course, String yearOfStudy, String slogan, String bio, String photoPath,
-                          int electionId) throws SQLException {
+                          int electionId, String securityQuestion, String securityAnswer) throws SQLException {
         String sql = "INSERT INTO candidates "
-                + "(student_number, password_hash, name, position, course, year_of_study, slogan, bio, photo_path, election_id, status) "
-                + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'PENDING')";
+                + "(student_number, password_hash, name, position, course, year_of_study, slogan, bio, photo_path, election_id, "
+                + "security_question, security_answer_hash, status) "
+                + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'PENDING')";
         try (Connection conn = DBConnection.getConnection();
              PreparedStatement stmt = conn.prepareStatement(sql)) {
             stmt.setString(1, studentNumber);
@@ -41,6 +42,8 @@ public final class CandidateDAO {
             stmt.setString(8, bio);
             stmt.setString(9, photoPath);
             stmt.setInt(10, electionId);
+            stmt.setString(11, securityQuestion);
+            stmt.setString(12, PasswordUtil.hashAnswer(studentNumber, securityAnswer));
             stmt.executeUpdate();
         }
     }

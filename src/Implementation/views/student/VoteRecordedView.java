@@ -15,8 +15,10 @@ import javafx.scene.layout.VBox;
 public class VoteRecordedView {
 
     private final BorderPane root = new BorderPane();
+    private final String studentNumber;
 
-    public VoteRecordedView() {
+    public VoteRecordedView(String studentNumber) {
+        this.studentNumber = studentNumber;
         root.setTop(Components.header("Thank You for Voting"));
         root.setCenter(buildContent());
         root.setBottom(buildButtonBar());
@@ -45,14 +47,17 @@ public class VoteRecordedView {
     }
 
     private HBox buildButtonBar() {
-        HBox bar = new HBox();
+        HBox bar = new HBox(16);
         bar.setAlignment(Pos.CENTER);
         bar.setPadding(new Insets(0, 0, 30, 0));
 
-        var homeButton = Components.primaryButton("HOME PAGE");
-        homeButton.setOnAction(e -> Nav.show(new HomeView().getRoot()));
+        var logoutButton = Components.neutralButton("LOG OUT");
+        logoutButton.setOnAction(e -> Nav.show(new HomeView().getRoot()));
 
-        bar.getChildren().add(homeButton);
+        var dashboardButton = Components.primaryButton("BACK TO DASHBOARD");
+        dashboardButton.setOnAction(e -> Nav.show(new StudentDashboardView(studentNumber).getRoot()));
+
+        bar.getChildren().addAll(logoutButton, dashboardButton);
         return bar;
     }
 }

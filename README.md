@@ -12,7 +12,9 @@ via XAMPP.
    ```
    This creates the `voting_system` database and its tables, and includes a
    commented-out `INSERT` you can uncomment to seed your first admin login
-   (there is no admin sign-up screen by design).
+   (there is no admin sign-up screen by design). Databases created from an
+   older `schema.sql` are upgraded automatically when the app starts
+   (`SchemaUpdater`), so there's no manual migration.
 2. Build and run `Implementation.App` with the JavaFX SDK on the module
    path (see `lib/javafx`) and `lib/mysql-connector-j-8.4.0.jar` on the
    classpath. The NetBeans project files (`build.xml`, `nbproject/`) do this
@@ -25,7 +27,12 @@ src/Implementation/
 ├── App.java              Entry point — creates the Stage and shows HomeView
 ├── data/                  JDBC data-access layer (no JavaFX imports)
 │   ├── DBConnection.java      Opens the MySQL connection
-│   ├── PasswordUtil.java      SHA-256 password hashing
+│   ├── SchemaUpdater.java     Adds missing columns to older databases at startup
+│   ├── PasswordUtil.java      SHA-256 hashing, password rules/strength,
+│   │                            recovery questions, temporary passwords
+│   ├── AccountType.java       STUDENT or CANDIDATE login accounts
+│   ├── AccountSecurityDAO.java change password, recovery question,
+│   │                            forgot-password checks (both account types)
 │   ├── PhotoStorage.java      Saves uploaded candidate photos to disk
 │   ├── AdminDAO.java           admins table
 │   ├── StudentDAO.java         students table + per-election vote status
@@ -49,9 +56,14 @@ src/Implementation/
 └── views/                 One class per screen, grouped by who uses it
     ├── HomeView.java           shared landing page (links into all three
     │                            portals below)
+    ├── auth/                   shared by students and candidates
+    │   ├── ForgotPasswordView.java    3-step reset via recovery question,
+    │   │                               locks after 3 wrong answers
+    │   └── AccountSettingsView.java   change password / recovery question
     ├── admin/                  admin-only screens
     │   ├── AdminLoginView.java
-    │   ├── AdminDashboardView.java
+    │   ├── AdminDashboardView.java       live stats + grid of tools
+    │   ├── AdminPasswordResetView.java   issue a temporary password
     │   ├── AdminElectionView.java        create/open/close elections
     │   ├── AdminCandidateApprovalView.java  approve/reject applications
     │   ├── CandidateManageView.java      remove candidates from the ballot
@@ -65,9 +77,8 @@ src/Implementation/
     └── student/                student-only screens
         ├── StudentLoginView.java
         ├── StudentRegisterView.java
-        ├── ElectionChooserView.java      picks/skips the election chooser
-        │                                  depending on how many elections
-        │                                  are active
+        ├── StudentDashboardView.java     home after login: open elections,
+        │                                  voted status, recent results
         ├── VotingView.java                the ballot
         ├── VoteConfirmView.java           "are you sure" step
         └── VoteRecordedView.java          confirmation screen
@@ -107,9 +118,21 @@ Representative") from `AdminElectionView`. Everything else is scoped to a
 specific election: a candidate registers *for* one election
 (`CandidateRegisterView`), a student's ballot and vote uniqueness are
 checked *per election* (`VoteDAO`, `StudentDAO.hasVotedIn`), and results
-(`ResultsView`) are filtered per election. `ElectionChooserView.enterVoting`
-is the routing logic students hit right after logging in: straight to the
-ballot if exactly one election is active, a chooser screen if several are,
-or a friendly message if none are.
+(`ResultsView`) are filtered per election. Right after logging in, students
+land on `StudentDashboardView`, which lists every open election with a
+"Vote now" or "Voted" status, prompts them about elections still waiting for
+their vote, and shows the winners of recently closed elections.
+
+## Passwords and recovery
+
+New student and candidate accounts must use a password of at least 8
+characters with letters and numbers (a live strength meter guides them), and
+pick a recovery question. "Forgot password?" on either login screen walks
+through: student number → recovery answer (case-insensitive, stored only as a
+salted hash) → new password. Three wrong answers lock recovery for that
+account for 10 minutes. Accounts created before this feature have no
+recovery question: an admin can issue a temporary password from **Reset a
+Password** on the admin dashboard, and the dashboard reminds the student to add
+a recovery question under Account Settings.
 
 See `src/schema.sql` for the full table definitions this all relies on.

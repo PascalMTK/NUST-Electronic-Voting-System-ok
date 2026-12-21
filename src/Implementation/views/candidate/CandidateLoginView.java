@@ -70,7 +70,8 @@ public class CandidateLoginView {
         VBox fields = new VBox(5,
                 sectionLabel("LOGIN DETAILS"),
                 fieldLabel("Student Number"), sizedField(studentNumberField, "e.g. 224012345"),
-                fieldLabel("Password"), sizedField(passwordField, "Your password"));
+                fieldLabel("Password"), sizedField(passwordField, "Your password"),
+                forgotPasswordLink());
         fields.setAlignment(Pos.CENTER);
         passwordField.setOnAction(e -> login());
 
@@ -100,6 +101,17 @@ public class CandidateLoginView {
         box.setBackground(new javafx.scene.layout.Background(new javafx.scene.layout.BackgroundFill(
                 javafx.scene.paint.Color.web("#F1F3F7"), new javafx.scene.layout.CornerRadii(10), Insets.EMPTY)));
         return box;
+    }
+
+    private HBox forgotPasswordLink() {
+        Hyperlink forgot = new Hyperlink("Forgot password?");
+        forgot.setFont(javafx.scene.text.Font.font("Segoe UI", 12));
+        forgot.setOnAction(e -> Nav.show(new Implementation.views.auth.ForgotPasswordView(
+                Implementation.data.AccountType.CANDIDATE).getRoot()));
+        HBox row = new HBox(forgot);
+        row.setAlignment(Pos.CENTER_RIGHT);
+        row.setMaxWidth(FIELD_WIDTH);
+        return row;
     }
 
     private Region divider() {

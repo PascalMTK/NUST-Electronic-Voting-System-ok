@@ -94,7 +94,11 @@ public class CandidateProfileView {
         homeButton.setOnAction(e -> Nav.show(new HomeView().getRoot()));
         var saveButton = Components.primaryButton("SAVE CHANGES");
         saveButton.setOnAction(e -> save());
-        buttons.getChildren().addAll(homeButton, saveButton);
+        var settingsButton = Components.neutralButton("ACCOUNT SETTINGS");
+        settingsButton.setOnAction(e -> Nav.show(new Implementation.views.auth.AccountSettingsView(
+                Implementation.data.AccountType.CANDIDATE, candidate.getStudentNumber(),
+                () -> Nav.show(new CandidateProfileView(candidate).getRoot())).getRoot()));
+        buttons.getChildren().addAll(homeButton, settingsButton, saveButton);
 
         card.getChildren().addAll(identityBlock, divider(), fields, bioBlock, buttons);
         return card;

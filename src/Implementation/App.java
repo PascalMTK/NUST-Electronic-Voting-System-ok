@@ -1,6 +1,9 @@
 package Implementation;
 
+import Implementation.data.SchemaUpdater;
+import Implementation.ui.Dialogs;
 import Implementation.ui.Nav;
+import java.sql.SQLException;
 import Implementation.views.HomeView;
 import javafx.application.Application;
 import javafx.stage.Stage;
@@ -18,6 +21,13 @@ public class App extends Application {
         Nav.init(primaryStage);
         Nav.show(new HomeView().getRoot());
         primaryStage.show();
+
+        try {
+            SchemaUpdater.apply();
+        } catch (SQLException e) {
+            Dialogs.error("Could not connect to the voting database. Make sure MySQL (XAMPP) is running.\n\n"
+                    + e.getMessage());
+        }
     }
 
     public static void main(String[] args) {

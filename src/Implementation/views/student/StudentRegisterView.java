@@ -30,6 +30,8 @@ public class StudentRegisterView {
     private final TextField studentNumberField = new TextField();
     private final PasswordField passwordField = new PasswordField();
     private final PasswordField confirmPasswordField = new PasswordField();
+    private final javafx.scene.control.ComboBox<String> questionCombo = new javafx.scene.control.ComboBox<>();
+    private final PasswordField answerField = new PasswordField();
 
     public StudentRegisterView() {
         Components.digitsOnly(studentNumberField);
@@ -61,7 +63,7 @@ public class StudentRegisterView {
         Label title = new Label("Create Your Student Account");
         Components.applyFormCardTitle(title);
 
-        Label subtitle = new Label("Register once to cast your vote in the election.");
+        Label subtitle = new Label("Register once, then vote in any open election.");
         Components.applyMuted(subtitle);
         subtitle.setWrapText(true);
         subtitle.setTextAlignment(TextAlignment.CENTER);
@@ -76,21 +78,37 @@ public class StudentRegisterView {
         VBox securitySection = new VBox(4,
                 sectionLabel("SECURITY"),
                 fieldLabel("Password"), sizedField(passwordField, "Choose a password"),
+                Components.passwordStrengthMeter(passwordField, FIELD_WIDTH),
                 fieldLabel("Confirm Password"), sizedField(confirmPasswordField, "Repeat your password"));
         securitySection.setAlignment(Pos.CENTER);
-        confirmPasswordField.setOnAction(e -> submit());
+
+        questionCombo.getItems().setAll(Implementation.data.PasswordUtil.SECURITY_QUESTIONS);
+        questionCombo.setPromptText("Choose a recovery question");
+        questionCombo.setPrefWidth(FIELD_WIDTH);
+        questionCombo.setMaxWidth(FIELD_WIDTH);
+        Components.styleInput(questionCombo);
+        Label recoveryHint = new Label("Used to reset your password if you forget it. Answers are not case-sensitive.");
+        Components.applyMuted(recoveryHint);
+        recoveryHint.setWrapText(true);
+        recoveryHint.setMaxWidth(FIELD_WIDTH);
+        VBox recoverySection = new VBox(4,
+                sectionLabel("PASSWORD RECOVERY"), recoveryHint,
+                fieldLabel("Recovery Question"), questionCombo,
+                fieldLabel("Answer"), sizedField(answerField, "Your answer"));
+        recoverySection.setAlignment(Pos.CENTER);
+        answerField.setOnAction(e -> submit());
 
         HBox buttons = new HBox(14);
         buttons.setAlignment(Pos.CENTER);
         buttons.setPadding(new Insets(4, 0, 0, 0));
         var backButton = Components.neutralButton("BACK");
         backButton.setOnAction(e -> Nav.show(new HomeView().getRoot()));
-        var submitButton = Components.primaryButton("REGISTER & VOTE");
+        var submitButton = Components.primaryButton("CREATE ACCOUNT");
         submitButton.setOnAction(e -> submit());
         buttons.getChildren().addAll(backButton, submitButton);
 
         card.getChildren().addAll(badge, title, subtitle, divider(), identitySection, divider(),
-                securitySection, buttons, divider(), buildLoginPrompt());
+                securitySection, divider(), recoverySection, buttons, divider(), buildLoginPrompt());
         return card;
     }
 
@@ -161,18 +179,29 @@ public class StudentRegisterView {
             return;
         }
 
+        String passwordProblem = Implementation.data.PasswordUtil.validate(password);
+        if (passwordProblem != null) {
+            Dialogs.info(passwordProblem);
+            return;
+        }
+        if (questionCombo.getValue() == null || answerField.getText().trim().length() < 2) {
+            Dialogs.info("Please choose a recovery question and type an answer (at least 2 characters).");
+            return;
+        }
+
         StudentDAO studentDAO = new StudentDAO();
         try {
             if (studentDAO.exists(studentNumber)) {
                 Dialogs.info("An account already exists for this student number. Please log in instead.");
                 return;
             }
-            studentDAO.register(studentNumber, nameParts[0], nameParts[1], password);
+            studentDAO.register(studentNumber, nameParts[0], nameParts[1], password,
+                    questionCombo.getValue(), answerField.getText());
         } catch (SQLException e) {
             Dialogs.info("Could not reach the database: " + e.getMessage());
             return;
         }
 
-        ElectionChooserView.enterVoting(studentNumber);
+        Nav.show(new StudentDashboardView(studentNumber).getRoot());
     }
 }
