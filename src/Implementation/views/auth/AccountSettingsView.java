@@ -31,7 +31,6 @@ public class AccountSettingsView {
 
     private final AccountType type;
     private final String studentNumber;
-    private final Runnable onBack;
     private final AccountSecurityDAO dao;
     private final BorderPane root = new BorderPane();
     private final Label recoveryStatus = new Label();
@@ -39,7 +38,6 @@ public class AccountSettingsView {
     public AccountSettingsView(AccountType type, String studentNumber, Runnable onBack) {
         this.type = type;
         this.studentNumber = studentNumber;
-        this.onBack = onBack;
         this.dao = new AccountSecurityDAO(type);
 
         root.setTop(Components.header("Account Settings", type.displayName() + " " + studentNumber));
