@@ -408,7 +408,7 @@ public final class Components {
     }
 
     /** A circular portrait that falls back to a monogram avatar, optionally clickable to edit. */
-    public static class PhotoView extends StackPane {
+    public static final class PhotoView extends StackPane {
 
         private final double size;
         private final Circle background = new Circle();

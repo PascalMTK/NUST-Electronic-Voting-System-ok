@@ -122,7 +122,7 @@ public class AdminElectionHistoryView {
 
         HBox stats = new HBox(0,
                 statBlock("CANDIDATES", String.valueOf(candidates.size())),
-                statBlock("TOTAL VOTES", String.valueOf(totalVotes)),
+                statBlock("VOTES", String.valueOf(totalVotes)),
                 statBlock("TURNOUT", turnout));
         stats.setAlignment(Pos.CENTER);
         card.getChildren().addAll(stats, Components.divider());
@@ -139,6 +139,7 @@ public class AdminElectionHistoryView {
 
         Label captionLabel = new Label(label);
         Components.applySectionLabel(captionLabel);
+        captionLabel.setFont(Font.font("Segoe UI", FontWeight.BOLD, 11));
 
         VBox block = new VBox(2, valueLabel, captionLabel);
         block.setAlignment(Pos.CENTER);

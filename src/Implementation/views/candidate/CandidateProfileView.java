@@ -12,11 +12,13 @@ import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Parent;
 import javafx.scene.control.Label;
+import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.stage.FileChooser;
 
@@ -42,8 +44,13 @@ public class CandidateProfileView {
         root.setTop(Components.header("My Candidate Profile", "Keep your details and photo up to date"));
 
         VBox card = buildCard();
-        BorderPane.setAlignment(card, Pos.CENTER);
-        root.setCenter(card);
+        StackPane holder = new StackPane(card);
+        holder.setPadding(new Insets(24));
+        ScrollPane scroll = new ScrollPane(holder);
+        scroll.setFitToWidth(true);
+        scroll.setFitToHeight(true);
+        Components.transparentScrollPane(scroll);
+        root.setCenter(scroll);
     }
 
     public Parent getRoot() {
@@ -54,7 +61,8 @@ public class CandidateProfileView {
         VBox card = new VBox(16);
         Components.styleFormCard(card);
         card.setPadding(new Insets(30, 40, 30, 40));
-        card.setMaxWidth(560);
+        card.setMaxWidth(640);
+        card.setMaxHeight(Region.USE_PREF_SIZE);
         card.setAlignment(Pos.TOP_CENTER);
 
         photo.update(candidate.getPhotoPath(), candidate.getName());
@@ -99,6 +107,7 @@ public class CandidateProfileView {
                 Implementation.data.AccountType.CANDIDATE, candidate.getStudentNumber(),
                 () -> Nav.show(new CandidateProfileView(candidate).getRoot())).getRoot()));
         buttons.getChildren().addAll(homeButton, settingsButton, saveButton);
+        buttons.getChildren().forEach(b -> ((Region) b).setMinWidth(Region.USE_PREF_SIZE));
 
         card.getChildren().addAll(identityBlock, divider(), fields, bioBlock, buttons);
         return card;
